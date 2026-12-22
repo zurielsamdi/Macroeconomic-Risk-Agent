@@ -29,10 +29,9 @@ def _parse_dt(entry: Dict[str, Any]) -> Optional[datetime]:
 
 
 def fetch_rss(url: str, timeout: int = 10) -> List[Dict[str, Any]]:
+    
     d = feedparser.parse(url, request_headers={"User-Agent": "MorningAgent/1.0"})
-    # feedparser doesn't expose timeout cleanly across environments; keep it simple.
     if getattr(d, "bozo", False):
-        # bozo_exception exists sometimes; we just return what we got
         pass
     return list(getattr(d, "entries", []) or [])
 
