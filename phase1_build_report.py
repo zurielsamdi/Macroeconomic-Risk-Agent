@@ -18,19 +18,19 @@ STATE_PATH = Path("state/last_run.json")
 
 
 def main():
-    # 1) Load template (in-memory)
+    
     wb = open_template(TEMPLATE_PATH)
 
-    # 2) Timestamp strings
+    # Timestamps
     now = datetime.now()
     now_str = now.strftime("%Y-%m-%d %H:%M:%S")
     file_stamp = now.strftime("%Y%m%d_%H%M%S")
 
-    # 3) Write "Last Updated" in Desk_Commentary
+    
     ws_commentary = ensure_sheet(wb, "Desk_Commentary")
     write_text(ws_commentary, "B1", now_str)
 
-    # 4) Write sample table: Curve_US
+    # US yield curve
     ws_curve_us = ensure_sheet(wb, "Curve_US")
     curve_cols = ["Tenor", "Yield", "Chg (bp)"]
     curve_rows = [
@@ -51,7 +51,7 @@ def main():
     freeze_panes(ws_curve_us, "A2")
     autosize_columns_basic(ws_curve_us, start_col=1, end_col=3)
 
-    # 5) Write sample table: FX_G10
+    # G10 FX table
     ws_fx = ensure_sheet(wb, "FX_G10")
     fx_cols = ["Pair", "Spot", "Chg %"]
     fx_rows = [
@@ -71,12 +71,12 @@ def main():
     freeze_panes(ws_fx, "A2")
     autosize_columns_basic(ws_fx, start_col=1, end_col=3)
 
-    # 6) Save report copy to reports/
+    
     REPORTS_DIR.mkdir(parents=True, exist_ok=True)
     out_path = REPORTS_DIR / f"Morning_Brief_{file_stamp}.xlsx"
     wb.save(out_path)
 
-    # 7) Update state JSON
+    # Update JSON state
     STATE_PATH.parent.mkdir(parents=True, exist_ok=True)
     STATE_PATH.write_text(
         json.dumps({"last_run": now_str, "last_report": str(out_path)}, indent=2),
