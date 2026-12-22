@@ -14,7 +14,7 @@ REPORTS_DIR = Path("reports")
 STATE_PATH = Path("state/last_run.json")
 
 
-# US curve series (FRED)
+# US curve from FRED
 US_SERIES = [
     ("1M",  1/12, "DGS1MO"),
     ("3M",  3/12, "DGS3MO"),
@@ -31,9 +31,7 @@ US_SERIES = [
 
 
 
-# Canada curve series (Bank of Canada Valet)
-# These are common BoC yield curve series for Government of Canada bond yields.
-# If one fails, we’ll adjust series names to match BoC exactly.
+# Canada curve (BOC Valet)
 CA_TBILL_SERIES = [
     ("3M",  3/12, "V80691303"),
     ("6M",  6/12, "V80691304"),
@@ -69,7 +67,7 @@ def slope_change_bp(y0: dict, y1: dict, long_tenor: str, short_tenor: str):
         return None, err0
     if err1 is not None:
         return None, err1
-    return s0 - s1, None  # positive = steepening, negative = flattening
+    return s0 - s1, None  # positive: steepening, negative: flattening
 
 def bucket_slope(level_bp: float):
     if level_bp < 0:
@@ -145,7 +143,7 @@ def steepening_type(y0: dict, y1: dict):
     if e is not None or slope_chg is None:
         return "UNKNOWN"
 
-    # slope_chg > 0 => steepening, < 0 => flattening
+    
     if slope_chg > 0:
         # steepening
         if d10 > d2:
@@ -196,7 +194,7 @@ def rates_interpretation_block(us_y0: dict, us_y1: dict, ca_y0: dict, ca_y1: dic
     if ca_drv != "UNKNOWN":
         lines.append(f"Canada driver: {ca_drv.replace('_', ' ').title()}-led.")
 
-    # Cross-market note (simple + useful)
+    # Cross-market commentary
     if us_2s10s is not None and ca_2s10s is not None:
         diff = ca_2s10s - us_2s10s
         if diff > 10:
@@ -242,8 +240,7 @@ def interpret_slopes(us_y0: dict, us_y1: dict, ca_y0: dict, ca_y1: dict):
     if ca_2s10s_chg is not None:
         lines.append(f"Canada 2s10s {bucket_momentum(ca_2s10s_chg)} vs prior ({ca_2s10s_chg:+.0f} bp).")
 
-    # Driver hints (front-end vs long-end)
-    # If 2s5s steep but 5s10s flat -> belly-led; if 2s5s flat but 5s10s steep -> long-end led
+    # Driver commentary (front-end vs long-end)
     us_2s5s, _ = slope_bp(us_y0, "5Y", "2Y")
     us_5s10s, _ = slope_bp(us_y0, "10Y", "5Y")
     if us_2s5s is not None and us_5s10s is not None:
@@ -273,22 +270,12 @@ def interpret_slopes(us_y0: dict, us_y1: dict, ca_y0: dict, ca_y1: dict):
     return lines
 
 def run_phase2_curves(wb, now_str: str, file_stamp: str):
-    """
-    Phase 2 runner used by run_morning_agent.py.
-    IMPORTANT:
-    - DO NOT open the workbook here
-    - DO NOT save the workbook here
-    - Only write into sheets inside the provided wb
-    """
-    # Everything that used to be inside main() after "wb = open_template(...)" goes here.
-    # You will keep all your existing logic (Curve_US, Curve_CA, spreads, slope metrics, interpretation).
-    # Just remove open/save and use the wb passed in.
 
     now = datetime.now()
     now_str = now.strftime("%Y-%m-%d %H:%M:%S")
     file_stamp = now.strftime("%Y%m%d_%H%M%S")
 
-    # Build US curve table (FRED) 
+    # Build US curve
     us_rows = []
     us_curve_points = []
     us_yields = {}
@@ -319,7 +306,7 @@ def run_phase2_curves(wb, now_str: str, file_stamp: str):
     freeze_panes(ws_us, "A2")
     autosize_columns_basic(ws_us, start_col=1, end_col=4)
 
-    # Plot US
+    # US curve
     us_curve_points.sort(key=lambda x: x[0])
     x = [p[0] for p in us_curve_points]
     y = [p[1] for p in us_curve_points]
@@ -330,18 +317,18 @@ def run_phase2_curves(wb, now_str: str, file_stamp: str):
     print(f"Saved plot: {plot_path.resolve()}")
 
 
-    # Timestamp on Desk_Commentary
+    # Timestamp in Desk_Commentary
     ws_commentary = ensure_sheet(wb, "Desk_Commentary")
     write_text(ws_commentary, "B1", now_str)
 
-    # Build Canada curve table
+    # Canada curve 
     ca_rows = []
-    curve_points = []  # (x_years, y_yield)
+    curve_points = [] 
     ca_yields = {}
     ca_prev_yields = {}
 
 
-    #Treasury bills
+    #T-bills
     for tenor, x_years, series_id in CA_TBILL_SERIES:
         (d0, y0), (d1, y1) = fetch_latest_and_prev_from_group(GROUP_TBILLS, series_id)
         y0 = float(y0)
@@ -389,7 +376,7 @@ def run_phase2_curves(wb, now_str: str, file_stamp: str):
     print(f"Saved plot: {plot_path.resolve()}")
     
 
-    #Build US–CA spreads table (bp) and write it below the Canada curve
+    #US-CA spread calculation
     us_yields = {}
     for tenor, x_years, series_id in US_SERIES:
         (d0, y0), _ = fred_latest_prev(series_id)
@@ -401,7 +388,7 @@ def run_phase2_curves(wb, now_str: str, file_stamp: str):
             spread_bp = (us_yields[tenor] - ca_yields[tenor]) * 100.0
             spread_rows.append([f"US–CA {tenor}", spread_bp])
 
-    # Write spreads starting at row 8 (safe spacing)
+    
     spread_start_row = 1 + 1 + len(ca_rows) + 2
 
     write_table(
@@ -416,7 +403,7 @@ def run_phase2_curves(wb, now_str: str, file_stamp: str):
 
     autosize_columns_basic(ws_ca, start_col=1, end_col=2)
 
-    # Slope metrics (bps)
+    # Slope metrics
     metrics = []
 
     # US slopes
@@ -437,7 +424,7 @@ def run_phase2_curves(wb, now_str: str, file_stamp: str):
     metrics.append(["CA 2s5s (bp)", v if err is None else err])
 
     
-    # Write into Desk_Commentary
+    
     ws_commentary = ensure_sheet(wb, "Desk_Commentary")
 
     # Slope Metrics table
@@ -453,17 +440,17 @@ def run_phase2_curves(wb, now_str: str, file_stamp: str):
 
     autosize_columns_basic(ws_commentary, start_col=1, end_col=2)
 
-    #Slope interpretation text
+    
     interpretation = interpret_slopes(us_yields, us_prev_yields, ca_yields, ca_prev_yields)
 
-    start_row = 7 + len(metrics) + 2  # below slope table with spacing
+    start_row = 7 + len(metrics) + 2  
 
     write_text(ws_commentary, f"A{start_row}", "Slope Interpretation", bold=True)
 
     for i, line in enumerate(interpretation, start=1):
         write_text(ws_commentary, f"A{start_row + i}", f"- {line}")
 
-    # Regime tags (deterministic) 
+    # Regime 
     us_level = safe_bucket_slope(us_yields)
     us_momo = safe_bucket_momentum(us_yields, us_prev_yields)
     us_driver = curve_driver(us_yields)
@@ -474,35 +461,34 @@ def run_phase2_curves(wb, now_str: str, file_stamp: str):
     ca_driver = curve_driver(ca_yields)
     CA_RATES_REGIME = f"CA_{ca_level}_{ca_momo}_{ca_driver}"
 
-    # Write regime tags into Desk_Commentary (short + visible)
-    # Put these below the interpretation block
+
     tag_row = start_row + len(interpretation) + 2
     write_text(ws_commentary, f"A{tag_row}", "Rates Regime Tags", bold=True)
     write_text(ws_commentary, f"A{tag_row+1}", f"US_RATES_REGIME: {US_RATES_REGIME}")
     write_text(ws_commentary, f"A{tag_row+2}", f"CA_RATES_REGIME: {CA_RATES_REGIME}")
 
-    # Rates Interpretation (Phase 3)
+    # Rates Interpretation
     rates_lines = rates_interpretation_block(us_yields, us_prev_yields, ca_yields, ca_prev_yields)
 
-    # Put it below regime tags
+   
     rates_row = tag_row + 4
     write_text(ws_commentary, f"A{rates_row}", "Rates Interpretation", bold=True)
 
     for i, line in enumerate(rates_lines, start=1):
         write_text(ws_commentary, f"A{rates_row + i}", f"- {line}")
     
-    rates_end_row = rates_row + len(rates_lines)  # header row + N lines
+    rates_end_row = rates_row + len(rates_lines) 
     return rates_end_row
 
 
-    # Save report
+    
     REPORTS_DIR.mkdir(parents=True, exist_ok=True)
 
-    # Always overwrite "latest"
+    
     latest_path = REPORTS_DIR / "Morning_Brief_latest.xlsx"
     print(f"Saved latest report: {latest_path.resolve()}")
 
-    # Also archive a timestamped copy each run
+    
     archive_dir = REPORTS_DIR / "archive"
     archive_dir.mkdir(parents=True, exist_ok=True)
 
@@ -511,7 +497,7 @@ def run_phase2_curves(wb, now_str: str, file_stamp: str):
     print(f"Archived report: {archive_path.resolve()}")
 
 
-    # Update state
+    
     state_payload = {
         "last_run": now_str,
         "last_report": str(latest_path),
