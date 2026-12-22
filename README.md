@@ -23,5 +23,5 @@ The system generates a daily morning brief containing:
 - LLM-generated trade and hedge ideas
 - Constraint-filtered trade recommendations
 
-**Architecture:** Python (Analytics + LLM) → Excel → VBA
+**Architecture:** Python → Excel → VBA
 
