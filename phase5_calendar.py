@@ -38,11 +38,11 @@ def run_phase5_calendar(wb, start_row: int) -> int:
         write_text(ws, f"A{row}", "- No active events (importance-filtered) for today.")
         return row
 
-    # Write event lines
+    # event lines
     for ev in events:
         s = surprise_value(ev)
 
-        # Surprise string
+        # Surprise
         if s is None:
             s_txt = "Surprise: n/a"
         else:
@@ -50,7 +50,7 @@ def run_phase5_calendar(wb, start_row: int) -> int:
             unit = ev.unit or ""
             s_txt = f"Surprise: {sign}{s:.2f}{unit}"
 
-        # Actual/Expected string
+        # Actual/Expected
         if ev.actual is not None and ev.expected is not None:
             unit = ev.unit or ""
             a_txt = f"Act {ev.actual:.2f}{unit} vs Exp {ev.expected:.2f}{unit}"
