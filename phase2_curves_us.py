@@ -35,13 +35,13 @@ def main():
     now_str = now.strftime("%Y-%m-%d %H:%M:%S")
     file_stamp = now.strftime("%Y%m%d_%H%M%S")
 
-    # Timestamp on Desk_Commentary
+    # Timestamp
     ws_commentary = ensure_sheet(wb, "Desk_Commentary")
     write_text(ws_commentary, "B1", now_str)
 
-    # Build Curve_US table from FRED
+    
     rows = []
-    curve_points = []  # (x_years, y_yield)
+    curve_points = []  
 
     for tenor, x_years, series_id in US_SERIES:
         (d0, y0), (d1, y1) = fetch_latest_and_prev(series_id)
@@ -78,7 +78,7 @@ def main():
 
     wb.save(out_path)
 
-    # Update state
+    
     STATE_PATH.parent.mkdir(parents=True, exist_ok=True)
     STATE_PATH.write_text(
         json.dumps({"last_run": now_str, "last_report": str(out_path)}, indent=2),
