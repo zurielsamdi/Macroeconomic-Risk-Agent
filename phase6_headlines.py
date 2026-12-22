@@ -8,8 +8,7 @@ from utils.rss_feeds_loader import load_rss_feeds_from_wb
 from utils.rss_client import pull_headlines, HeadlineItem
 
 def _to_bool(v) -> bool:
-    # Handles: True, "TRUE", "true", 1, "1", "yes", "y", "on",
-    # and Excel formulas like "=TRUE"
+
     if isinstance(v, bool):
         return v
     if v is None:
@@ -17,7 +16,7 @@ def _to_bool(v) -> bool:
 
     s = str(v).strip().lower()
 
-    # Excel formulas often come through like "=TRUE"
+    
     if s.startswith("="):
         s = s.lstrip("=").strip()
 
@@ -31,12 +30,11 @@ def load_rss_feeds_from_wb(wb, sheet_name: str = "RSS_Feeds"):
 
     ws = wb[sheet_name]
 
-    # Read headers from row 1 (strip spaces)
+    
     headers = [ws.cell(1, c).value for c in range(1, 10)]
     idx = {str(h).strip(): i for i, h in enumerate(headers) if h is not None}
 
-    # Accept both exact-case and weird spacing
-    # We’ll look up by name, but safely.
+
     def col(name: str, default=None):
         return idx.get(name, default)
 
@@ -74,7 +72,7 @@ def load_rss_feeds_from_wb(wb, sheet_name: str = "RSS_Feeds"):
 def _fmt_dt(dt):
     if not dt:
         return ""
-    # show local-ish readable UTC time
+    # local-ish readable UTC time
     try:
         return dt.astimezone(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
     except Exception:
@@ -104,25 +102,25 @@ def run_phase6_headlines(wb, now_str: str, start_row: int, max_per_feed: int = 8
     ws_head = ensure_sheet(wb, "Headlines")
     ws_comm = ensure_sheet(wb, "Desk_Commentary")
 
-    # Load feeds from Excel
+    
     feeds = load_rss_feeds_from_wb(wb, sheet_name="RSS_Feeds")
 
-    # If none, still write something clean
+    # Commentary for if no feed is detected
     if not feeds:
         write_text(ws_head, "A1", "Headlines", bold=True)
         write_text(ws_head, "A2", f"Last Updated: {now_str}")
         write_text(ws_head, "A4", "No active RSS feeds found in RSS_Feeds sheet.")
         return start_row
 
-    # Pull headlines
+    # Pulling headlines sorting by newest first
     items = pull_headlines(feeds, max_per_feed=max_per_feed)
     items = _dedupe(items)
 
-    # Sort newest first (None timestamps last)
+    
     items.sort(key=lambda x: (x.published is None, x.published), reverse=False)
     items = list(reversed(items))
 
-    # Write Headlines sheet
+    # Headlines sheet
     write_text(ws_head, "A1", "Headlines", bold=True)
     write_text(ws_head, "A2", f"Last Updated: {now_str}")
 
@@ -140,15 +138,14 @@ def run_phase6_headlines(wb, now_str: str, start_row: int, max_per_feed: int = 8
     freeze_panes(ws_head, "A5")
     autosize_columns_basic(ws_head, start_col=1, end_col=5)
 
-    # Write Desk_Commentary synthesis input
+    # Desk_Commentary Commentary
     write_text(ws_comm, f"A{start_row}", "Headlines", bold=True)
     r = start_row + 1
 
-    # Keep this “LLM-friendly”: compact bullets, no giant table
+    
     top_n = min(10, len(items))
     for i in range(top_n):
         it = items[i]
-        # short line; link stored in Headlines sheet anyway
         line = f"- [{it.category}] {it.title} ({it.source})"
         write_text(ws_comm, f"A{r}", line)
         r += 1
