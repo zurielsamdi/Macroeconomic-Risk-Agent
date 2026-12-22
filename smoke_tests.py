@@ -27,7 +27,7 @@ def test_phase8_regime_stats_shape() -> None:
     pts = []
     base = 40.0
     for i in range(1, 75):
-        # deterministic synthetic slope history with mild drift/twist
+        # deterministic synthetic slope history with drift
         v = base + (i * 0.3) + (2.0 if i % 7 == 0 else -1.0 if i % 11 == 0 else 0.0)
         pts.append((f"2026-01-{i:02d}" if i <= 31 else f"2026-02-{i-31:02d}", v))
     stats = _regime_stats_for_series(pts)
