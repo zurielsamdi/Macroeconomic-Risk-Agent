@@ -23,8 +23,8 @@ def main():
 
     now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     ws["B1"] = now
-    ws["A3"] = "PHASE 0 TEST: Python wrote this successfully."
-    ws["A4"] = "If you can see this in Excel, your foundation is working."
+    ws["A3"] = "PHASE 0 test: Python wrote this successfully."
+    ws["A4"] = "Workbook integration test successful."
 
     OUTPUT_PATH.parent.mkdir(parents=True, exist_ok=True)
     STATE_PATH.parent.mkdir(parents=True, exist_ok=True)
@@ -32,8 +32,8 @@ def main():
     wb.save(OUTPUT_PATH)
     STATE_PATH.write_text(json.dumps({"last_run": now}, indent=2), encoding="utf-8")
 
-    print(f"✅ Wrote output file: {OUTPUT_PATH.resolve()}")
-    print(f"✅ Wrote state file: {STATE_PATH.resolve()}")
+    print(f" Wrote output file: {OUTPUT_PATH.resolve()}")
+    print(f" Wrote state file: {STATE_PATH.resolve()}")
 
 if __name__ == "__main__":
     main()
