@@ -2,7 +2,7 @@ from pathlib import Path
 from datetime import datetime
 from openpyxl import load_workbook
 
-# Import your phase functions (we will create these in steps 3–4)
+
 from phase2_curves_ca import run_phase2_curves
 from phase4_fx_g10 import run_phase4_fx
 from phase5_calendar import run_phase5_calendar
@@ -55,15 +55,15 @@ def main():
 
     # Phase 4: FX
     fx_end_row = run_phase4_fx(wb,now_str=now_str,rates_end_row=rates_end_row)
-    calendar_start_row = fx_end_row + 3  # spacing
+    calendar_start_row = fx_end_row + 3  
     calendar_end_row = run_phase5_calendar(wb, start_row=calendar_start_row)
-    headlines_start_row = calendar_end_row + 3  # spacing
+    headlines_start_row = calendar_end_row + 3  
     headlines_end_row = run_phase6_headlines(wb, now_str=now_str, start_row=headlines_start_row)
 
     delta_start_row = headlines_end_row + 3
     run_phase7_memory_delta(wb, start_row=delta_start_row)
 
-    # Phase 8-12: predictive, risk engines, constraints, commentary
+    # Phase 8-12: predictive, risk model, constraints, commentary
     try:
         predictive = run_phase8_predictive(wb, now_str=now_str)
     except Exception as e:
