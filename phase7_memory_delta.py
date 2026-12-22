@@ -8,10 +8,6 @@ from utils.state_store import load_last_state, save_state, safe_float, delta, fm
 
 
 def _extract_today_state_from_workbook(wb) -> Dict[str, Any]:
-    """
-    Minimal, robust snapshot using what you ALREADY write into the workbook.
-    We avoid fragile parsing of narrative text.
-    """
 
     st: Dict[str, Any] = {}
     today = datetime.now().date().strftime("%Y-%m-%d")
