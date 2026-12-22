@@ -184,7 +184,7 @@ def run_phase7_memory_delta(wb, start_row: int) -> int:
             write_text(ws, f"A{r}", f"- CA rates regime: {ca_reg} (streak {t_state['rates_regime_ca_streak']}d)")
             r += 1
 
-        # FX movers (string compare)
+        # FX top movers
         fx_t = t_state.get("fx_top_movers_line")
         fx_y = y_state.get("fx_top_movers_line")
         if fx_t and fx_y and fx_t != fx_y:
